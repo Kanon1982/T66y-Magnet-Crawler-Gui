@@ -9,6 +9,9 @@ on:
       - 't66y_magnet_crawler_gui.py'
       - '.github/workflows/build-macos.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build-macos:
     runs-on: macos-14  # Apple Silicon (M1/M2) ARM64
