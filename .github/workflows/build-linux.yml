@@ -1,0 +1,59 @@
+name: Build Linux App
+
+on:
+  # 手动触发
+  workflow_dispatch:
+  # 推送时自动触发
+  push:
+    paths:
+      - 't66y_magnet_crawler_gui.py'
+      - '.github/workflows/build-linux.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装系统依赖
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-tk python3-venv
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装 Python 依赖
+        run: |
+          pip install requests beautifulsoup4 lxml pyinstaller
+
+      - name: 打包 Linux 可执行文件
+        run: |
+          pyinstaller --noconfirm --windowed --onefile --name "t66y_magnet_crawler" t66y_magnet_crawler_gui.py
+
+      - name: 重命名为带平台后缀的文件名
+        run: |
+          cd dist
+          mv t66y_magnet_crawler t66y_magnet_crawler_linux_x64
+          chmod +x t66y_magnet_crawler_linux_x64
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: t66y_magnet_crawler_linux_x64
+          path: dist/t66y_magnet_crawler_linux_x64
+
+      - name: 创建 Release
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: linux-x64-${{ github.run_number }}
+          name: Linux x64 Build
+          files: dist/t66y_magnet_crawler_linux_x64

@@ -1,0 +1,53 @@
+name: Build Windows App
+
+on:
+  # 手动触发
+  workflow_dispatch:
+  # 推送时自动触发
+  push:
+    paths:
+      - 't66y_magnet_crawler_gui.py'
+      - '.github/workflows/build-windows.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装依赖
+        run: |
+          pip install requests beautifulsoup4 lxml pyinstaller
+
+      - name: 打包 Windows exe
+        run: |
+          pyinstaller --noconfirm --windowed --onefile --name "t66y_magnet_crawler" t66y_magnet_crawler_gui.py
+
+      - name: 重命名为带平台后缀的文件名
+        run: |
+          cd dist
+          mv t66y_magnet_crawler.exe t66y_magnet_crawler_windows_x64.exe
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: t66y_magnet_crawler_windows_x64
+          path: dist/t66y_magnet_crawler_windows_x64.exe
+
+      - name: 创建 Release
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-x64-${{ github.run_number }}
+          name: Windows x64 Build
+          files: dist/t66y_magnet_crawler_windows_x64.exe
